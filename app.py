@@ -49,11 +49,9 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB max upload
-
 JWT_SECRET = os.environ.get("JWT_SECRET", "dev-secret-change-in-production-ec2")
 JWT_ALGORITHM = "HS256"
-JWT_EXPIRY_HOURS = int(os.environ.get("JWT_EXPIRY_HOURS, "24"))
-
+JWT_EXPIRY_HOURS = int(os.environ.get("JWT_EXPIRY_HOURS", "24"))
 AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
 USE_AWS_DYNAMODB = os.environ.get("USE_AWS_DYNAMODB", "auto").strip().lower()
 SNS_TOPIC_ARN = os.environ.get("SNS_TOPIC_ARN", "").strip()
@@ -968,9 +966,8 @@ def health_check():
         "service": "ai-resume-ranking-platform",
         "storage_mode": store.mode,
         "region": AWS_REGION,
-        "timestamp": utc_now_iso(),whr
+        "timestamp": utc_now_iso(),
     })
-
 
 @app.route("/api/aws-status")
 def aws_status():
