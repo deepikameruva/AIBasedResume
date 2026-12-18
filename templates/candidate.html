@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidate Portal — ResumeAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060b16;
+      --surface: rgba(17, 24, 39, 0.85);
+      --surface-2: #172135;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-2: #4f46e5;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(850px 450px at 90% -5%, rgba(99, 102, 241, 0.16), transparent 60%),
+        radial-gradient(700px 450px at 5% 15%, rgba(6, 182, 212, 0.1), transparent 60%),
+        var(--bg);
+      color: var(--text); min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -0.02em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .navbar {
+      background: rgba(6, 11, 22, 0.88); border-bottom: 1px solid var(--border);
+      padding: 13px 24px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 40; backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); text-decoration: none; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 0.88rem;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+    }
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.86rem; }
+    .pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+      background: rgba(99, 102, 241, 0.16); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+    .pill-cyan { background: rgba(6, 182, 212, 0.14); color: #67e8f9; border-color: rgba(6, 182, 212, 0.32); }
+    .pill-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .pill-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.85rem;
+      text-decoration: none; transition: 0.2s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2)); border-color: transparent; color: #fff;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(99, 102, 241, 0.42); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .container { max-width: 1260px; margin: 0 auto; padding: 26px 22px; }
+
+    /* Summary Banner */
+    .welcome-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .welcome-bar h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: 4px; }
+    .summary-pills { display: flex; gap: 12px; flex-wrap: wrap; }
+    .sum-stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 16px; min-width: 132px;
+    }
+    .sum-stat span { display: block; font-size: 0.74rem; color: var(--muted); }
+    .sum-stat strong { font-size: 1.2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+
+    .layout { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 22px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 24px; margin-bottom: 20px; backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.35);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .card h2 { font-size: 1.14rem; display: flex; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 0.87rem; }
+
+    .field { margin-top: 16px; }
+    label { display: block; font-size: 0.84rem; color: var(--text-soft); margin-bottom: 6px; font-weight: 600; }
+    select, input[type="text"] {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.92rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+    .job-preview {
+      margin-top: 10px; padding: 13px 14px; border-radius: 12px; background: rgba(6, 11, 22, 0.55);
+      border: 1px solid var(--border); font-size: 0.84rem; color: var(--muted); line-height: 1.55;
+    }
+
+    .dropzone {
+      margin-top: 16px; border: 2px dashed rgba(99, 102, 241, 0.48); border-radius: 16px;
+      padding: 30px 18px; text-align: center; cursor: pointer;
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.07), rgba(6, 182, 212, 0.03));
+      transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      background: rgba(99, 102, 241, 0.14); border-color: var(--accent); transform: translateY(-1px);
+    }
+    .dropzone input { display: none; }
+    .dz-icon {
+      width: 46px; height: 46px; border-radius: 12px; margin: 0 auto 10px;
+      background: rgba(99, 102, 241, 0.18); color: #a5b4fc; display: grid; place-items: center;
+    }
+    .fmt-badges { display: inline-flex; gap: 6px; margin-top: 8px; }
+    .fmt {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; padding: 2px 7px; border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06); color: var(--text-soft); border: 1px solid var(--border);
+    }
+
+    .status-msg {
+      margin-top: 14px; padding: 11px 14px; border-radius: 10px; font-size: 0.86rem; display: none;
+    }
+    .status-ok { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .status-err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+    /* Result Score Card */
+    .score-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+      padding: 18px; background: rgba(6, 11, 22, 0.55); border: 1px solid var(--border);
+      border-radius: 14px; margin: 16px 0;
+    }
+    .ring-wrap {
+      position: relative; width: 92px; height: 92px; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); width: 92px; height: 92px; }
+    .ring-bg { fill: none; stroke: rgba(148, 163, 184, 0.18); stroke-width: 8; }
+    .ring-fill { fill: none; stroke: var(--success); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease, stroke 0.3s; }
+    .score-big {
+      position: absolute; font-size: 1.25rem; font-weight: 800; color: #6ee7b7;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .sub-scores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 540px) { .sub-scores { grid-template-columns: 1fr; } }
+    .mini-stat {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    }
+    .mini-stat span { display: block; font-size: 0.77rem; color: var(--muted); margin-bottom: 3px; }
+    .mini-stat strong { font-size: 1.02rem; color: var(--text); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .chip { padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .chip-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .chip-miss { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    .rec-box {
+      margin-top: 14px; padding: 14px 16px; border-radius: 12px;
+      background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    /* Chatbot */
+    .chat-box { display: flex; flex-direction: column; height: 590px; position: sticky; top: 82px; }
+    @media (max-width: 980px) { .chat-box { position: static; height: 500px; } }
+    .chat-log {
+      flex: 1; overflow-y: auto; padding: 14px; background: rgba(6, 11, 22, 0.65);
+      border-radius: 14px; border: 1px solid var(--border); margin: 14px 0;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: 88%; padding: 10px 14px; border-radius: 13px; font-size: 0.87rem; white-space: pre-line; line-height: 1.5;
+    }
+    .msg-user { align-self: flex-end; background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); color: #e2e8f0; border-bottom-left-radius: 4px; }
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .prompt-chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 500; cursor: pointer;
+      background: rgba(6, 182, 212, 0.12); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.28);
+      transition: 0.2s;
+    }
+    .prompt-chip:hover { background: rgba(6, 182, 212, 0.24); }
+    .chat-form { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <a href="/" class="brand">
+      <span class="brand-icon">AI</span>
+      <span>ResumeAI &mdash; Candidate Portal</span>
+    </a>
+    <div class="nav-right">
+      <span class="pill" id="userBadge">Loading...</span>
+      <span class="pill pill-cyan" id="awsBadge">AWS: Checking</span>
+      <a href="/" class="btn">Home</a>
+      <button class="btn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="welcome-bar">
+      <div>
+        <h1>Candidate Screening Workspace</h1>
+        <p class="muted">Upload your resume, inspect skill matches &amp; gaps, track application status, and chat with the AI Career Assistant.</p>
+      </div>
+      <div class="summary-pills">
+        <div class="sum-stat"><span>Submissions</span><strong id="candTotalApps">0</strong></div>
+        <div class="sum-stat"><span>Best Match</span><strong id="candBestScore" style="color:#6ee7b7;">0%</strong></div>
+        <div class="sum-stat"><span>Shortlisted</span><strong id="candShortlisted" style="color:#67e8f9;">0</strong></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload &amp; Analyze Resume
+            </h2>
+          </div>
+          <p class="muted">Select a target job role and upload your resume. Results are scored in seconds, saved to DynamoDB, and trigger HR SNS alerts.</p>
+
+          <div class="field">
+            <label for="jobSelect">Select Target Job Role</label>
+            <select id="jobSelect" onchange="renderJobPreview()"></select>
+            <div class="job-preview" id="jobPreview">Loading job details...</div>
+          </div>
+
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('resumeFile').click()">
+            <input type="file" id="resumeFile" accept=".pdf,.docx,.txt" onchange="onFileSelected(this.files[0])" />
+            <div class="dz-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+            </div>
+            <strong id="fileLabel" style="display:block; font-size:0.98rem; margin-bottom:4px;">Click or drag &amp; drop resume here</strong>
+            <span class="muted">Max file size 10 MB</span>
+            <div>
+              <div class="fmt-badges">
+                <span class="fmt">PDF</span>
+                <span class="fmt">DOCX</span>
+                <span class="fmt">TXT</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="analyzeBtn" onclick="uploadAndAnalyze()">Analyze Resume with AI</button>
+            <span class="muted" id="loadingText" style="display:none;">Parsing &amp; scoring your resume...</span>
+          </div>
+
+          <div id="uploadMsg" class="status-msg"></div>
+        </section>
+
+        <section class="card" id="resultCard" style="display:none;">
+          <h2>Latest AI Evaluation Result</h2>
+          <div class="score-header">
+            <div style="flex:1; min-width:190px;">
+              <div style="font-weight:700; font-size:1.1rem; margin-bottom:4px;" id="resName">-</div>
+              <div class="muted" id="resMeta">-</div>
+            </div>
+            <div class="ring-wrap">
+              <svg viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="42" />
+                <circle class="ring-fill" id="scoreRingFill" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+              </svg>
+              <div class="score-big" id="resScore">0%</div>
+            </div>
+          </div>
+
+          <div class="sub-scores">
+            <div class="mini-stat"><span>Required Skills Match</span><strong class="mono" id="resSkillScore">0%</strong></div>
+            <div class="mini-stat"><span>TF-IDF Similarity</span><strong class="mono" id="resSimScore">0%</strong></div>
+            <div class="mini-stat"><span>Experience Detected</span><strong class="mono" id="resExp">0 yrs</strong></div>
+            <div class="mini-stat"><span>Education</span><strong id="resEdu">-</strong></div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <strong style="font-size:0.86rem; color:var(--text-soft);">Extracted Skills</strong>
+            <div class="chips" id="resSkills"></div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <strong style="font-size:0.86rem; color:var(--text-soft);">Missing Required Skills</strong>
+            <div class="chips" id="resMissing"></div>
+          </div>
+
+          <div class="rec-box">
+            <strong style="font-size:0.86rem; color:#c7d2fe;">AI Recommendations</strong>
+            <ul id="resRecs" style="margin:8px 0 0 18px; color:var(--text-soft); font-size:0.86rem; display:grid; gap:4px;"></ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>My Upload &amp; Screening History</h2>
+          <p class="muted">Track all your past resume evaluations and current HR review status.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Target Job</th>
+                  <th>Match Score</th>
+                  <th>Status</th>
+                  <th>Uploaded</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="5" class="muted">Loading history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card chat-box">
+          <h2>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            AI Career &amp; Resume Chatbot
+          </h2>
+          <p class="muted">Ask about your match score, missing skills, or personalized resume tips.</p>
+
+          <div class="chat-log" id="chatLog">
+            <div class="msg msg-bot">Hi! I'm your ResumeAI Career Assistant. Upload a resume or ask me anything about your analysis.</div>
+          </div>
+
+          <div class="prompt-chips">
+            <span class="prompt-chip" onclick="sendQuickChat('What is my latest match score?')">My latest score?</span>
+            <span class="prompt-chip" onclick="sendQuickChat('Which skills am I missing?')">Missing skills?</span>
+            <span class="prompt-chip" onclick="sendQuickChat('How can I improve my resume?')">Improvement tips</span>
+            <span class="prompt-chip" onclick="sendQuickChat('Summarize my extracted skills')">Extracted skills</span>
+          </div>
+
+          <form class="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chatInput" placeholder="Ask the AI assistant..." required />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('resumeai_token');
+    const user = JSON.parse(localStorage.getItem('resumeai_user') || 'null');
+    if (!token || !user) {
+      window.location.href = '/auth?mode=login&role=candidate';
+    }
+
+    document.getElementById('userBadge').textContent = `${user.full_name} (${user.role.toUpperCase()})`;
+    let jobsList = [];
+    let selectedFile = null;
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function authHeaders(isJson = true) {
+      const h = { 'Authorization': `Bearer ${token}` };
+      if (isJson) h['Content-Type'] = 'application/json';
+      return h;
+    }
+
+    function logout() {
+      localStorage.removeItem('resumeai_token');
+      localStorage.removeItem('resumeai_user');
+      window.location.href = '/auth';
+    }
+
+    async function loadStatusAndJobs() {
+      const stRes = await fetch('/api/aws-status');
+      const st = await stRes.json();
+      document.getElementById('awsBadge').textContent =
+        st.storage_mode === 'dynamodb' ? 'AWS DynamoDB: Live' : 'Storage: Local Demo';
+
+      const jobRes = await fetch('/api/jobs');
+      const jobData = await jobRes.json();
+      jobsList = jobData.jobs || [];
+      const sel = document.getElementById('jobSelect');
+      sel.innerHTML = jobsList.map(j => `<option value="${esc(j.job_id)}">${esc(j.title)} (${esc(j.department)})</option>`).join('');
+      renderJobPreview();
+    }
+
+    function renderJobPreview() {
+      const jobId = document.getElementById('jobSelect').value;
+      const job = jobsList.find(j => j.job_id === jobId);
+      if (!job) return;
+      document.getElementById('jobPreview').innerHTML =
+        `<strong>Required Skills:</strong> ${esc((job.required_skills || []).join(', '))}<br/>` +
+        `<strong>Min Experience:</strong> ${esc(job.min_experience_years)} yrs &mdash; ${esc(job.description)}`;
+    }
+
+    function onFileSelected(file) {
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById('fileLabel').textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+    }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      if (e.dataTransfer.files.length) onFileSelected(e.dataTransfer.files[0]);
+    });
+
+    async function uploadAndAnalyze() {
+      const msgBox = document.getElementById('uploadMsg');
+      msgBox.style.display = 'none';
+      if (!selectedFile) {
+        msgBox.textContent = 'Please select a PDF, DOCX, or TXT resume first.';
+        msgBox.className = 'status-msg status-err';
+        msgBox.style.display = 'block';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('resume', selectedFile);
+      formData.append('job_id', document.getElementById('jobSelect').value);
+
+      document.getElementById('analyzeBtn').disabled = true;
+      document.getElementById('loadingText').style.display = 'inline';
+
+      try {
+        const res = await fetch('/api/resumes/analyze', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msgBox.textContent = data.error || 'Analysis failed.';
+          msgBox.className = 'status-msg status-err';
+          msgBox.style.display = 'block';
+          return;
+        }
+
+        const snsNote = data.sns_notification && data.sns_notification.sent
+          ? 'Amazon SNS HR alert sent!'
+          : 'Amazon SNS alert logged (demo/simulated mode).';
+        msgBox.textContent = `Resume analyzed successfully! ${snsNote}`;
+        msgBox.className = 'status-msg status-ok';
+        msgBox.style.display = 'block';
+
+        renderAnalysis(data.analysis);
+        loadHistory();
+      } catch (err) {
+        msgBox.textContent = 'Error connecting to server.';
+        msgBox.className = 'status-msg status-err';
+        msgBox.style.display = 'block';
+      } finally {
+        document.getElementById('analyzeBtn').disabled = false;
+        document.getElementById('loadingText').style.display = 'none';
+      }
+    }
+
+    function renderAnalysis(a) {
+      document.getElementById('resultCard').style.display = 'block';
+      document.getElementById('resName').textContent = `${a.candidate_name} — ${a.job_title}`;
+      document.getElementById('resMeta').textContent = `${a.filename} • Status: ${a.status}`;
+      const score = Number(a.match_score || 0);
+      document.getElementById('resScore').textContent = `${score}%`;
+
+      const circ = 263.89;
+      const offset = circ - (Math.min(100, Math.max(0, score)) / 100) * circ;
+      const ring = document.getElementById('scoreRingFill');
+      ring.style.strokeDashoffset = offset;
+      const color = score >= 75 ? '#10b981' : (score >= 50 ? '#f59e0b' : '#ef4444');
+      ring.style.stroke = color;
+      document.getElementById('resScore').style.color = color;
+
+      document.getElementById('resSkillScore').textContent = `${a.skill_match_score}%`;
+      document.getElementById('resSimScore').textContent = `${a.text_similarity_score}%`;
+      document.getElementById('resExp').textContent = `${a.experience_years} yrs`;
+      document.getElementById('resEdu').textContent = a.education || 'Not specified';
+
+      document.getElementById('resSkills').innerHTML = (a.extracted_skills || []).length
+        ? a.extracted_skills.map(s => `<span class="chip chip-ok">${esc(s)}</span>`).join('')
+        : '<span class="muted">No catalog skills matched</span>';
+
+      document.getElementById('resMissing').innerHTML = (a.missing_skills || []).length
+        ? a.missing_skills.map(s => `<span class="chip chip-miss">${esc(s)}</span>`).join('')
+        : '<span class="chip chip-ok">None — 100% required skills covered!</span>';
+
+      document.getElementById('resRecs').innerHTML = (a.recommendations || [])
+        .map(r => `<li>${esc(r)}</li>`).join('');
+    }
+
+    async function loadHistory() {
+      const res = await fetch('/api/resumes/my-history', { headers: authHeaders(false) });
+      if (res.status === 401) return logout();
+      const data = await res.json();
+      const rows = data.history || [];
+
+      document.getElementById('candTotalApps').textContent = rows.length;
+      const best = rows.length ? Math.max(...rows.map(r => Number(r.match_score || 0))) : 0;
+      document.getElementById('candBestScore').textContent = `${best}%`;
+      document.getElementById('candShortlisted').textContent = rows.filter(r => r.status === 'Shortlisted').length;
+
+      const body = document.getElementById('historyBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" class="muted">No resumes uploaded yet.</td></tr>';
+        return;
+      }
+      renderAnalysis(rows[0]);
+      body.innerHTML = rows.map(r => {
+        const stCls = r.status === 'Shortlisted' ? 'pill-ok' : (r.status === 'Rejected' ? 'pill-warn' : 'pill-cyan');
+        return `
+          <tr>
+            <td><strong>${esc(r.filename)}</strong></td>
+            <td>${esc(r.job_title)}</td>
+            <td><strong class="mono">${esc(r.match_score)}%</strong></td>
+            <td><span class="pill ${stCls}">${esc(r.status)}</span></td>
+            <td class="muted">${new Date(r.uploaded_at).toLocaleDateString()}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function appendMsg(text, who) {
+      const log = document.getElementById('chatLog');
+      const div = document.createElement('div');
+      div.className = `msg ${who === 'user' ? 'msg-user' : 'msg-bot'}`;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function sendQuickChat(text) {
+      document.getElementById('chatInput').value = text;
+      await sendChat(new Event('submit'));
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendMsg(text, 'user');
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: authHeaders(true),
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      appendMsg(data.reply || data.error || 'Error getting reply.', 'bot');
+    }
+
+    loadStatusAndJobs();
+    loadHistory();
+  </script>
+</body>
+</html>
